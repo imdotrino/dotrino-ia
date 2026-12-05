@@ -29,6 +29,7 @@
     "@dotrino/store": "0.12.3"
   },
   "dotrino": {
-    "site": "ia"
+    "site": "ia",
+    "build": "npm ci && npm run build"
   }
 }
