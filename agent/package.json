@@ -1,6 +1,6 @@
 {
   "name": "@dotrino/ia-agent",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "description": "Agente de Dotrino IA: expone tus CLIs de IA (Claude, OpenCode) al chat remoto de ia.dotrino.com, vía @dotrino/remote-agent.",
   "type": "module",
   "bin": {
@@ -25,11 +25,11 @@
     "test": "node --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
-    "@dotrino/identity": "0.126.2",
-    "@dotrino/proxy-client": "0.42.1",
-    "@dotrino/remote-agent": "0.24.0",
-    "@dotrino/update": "0.5.1",
-    "@dotrino/vault": "0.87.0"
+    "@dotrino/identity": "0.143.1",
+    "@dotrino/proxy-client": "0.54.0",
+    "@dotrino/remote-agent": "0.45.0",
+    "@dotrino/update": "0.12.2",
+    "@dotrino/vault": "0.124.0"
   },
   "engines": {
     "node": ">=20"
