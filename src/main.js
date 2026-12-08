@@ -159,7 +159,9 @@ async function iaScreen (link) {
     // de IA. Uno apagado no contesta y no sale: sin preguntarle no se sabe qué es.
     const members = await listAgentsByLabel(link.id)
     const { WebSocketProxyClient } = await import('@dotrino/proxy-client')
-    const probe = new WebSocketProxyClient({ url: link.proxy || 'wss://proxy.dotrino.com', enableWebRTC: false, autoReconnect: false })
+    // Sondeo corto: WebRTC sin apagar (CLAUDE.md, regla dura 2026-12-08), pero sin aceptar
+    // canales directos de nadie: solo pregunta y se cierra.
+    const probe = new WebSocketProxyClient({ url: link.proxy || 'wss://proxy.dotrino.com', autoReconnect: false, acceptDirectFrom: () => false })
     await probe.connect()
     let found
     try { found = await probeAgents(probe, members.map((m) => m.sub)) } finally { try { probe.close() } catch (_) {} }
