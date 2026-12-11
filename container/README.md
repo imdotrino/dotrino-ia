@@ -6,6 +6,12 @@ que montes — tu proyecto en `/workspace` y el enlace al vault en `/data`. Nada
 anfitrión. **El contenedor es la frontera de aislamiento**, por eso aquí es aceptable
 correr Claude en modo "sin preguntar permisos" (`--dangerously-skip-permissions`).
 
+Los paquetes `@dotrino/*` no están en npmjs: salen del registro de Dotrino. Díselo a npm una vez por máquina:
+
+```bash
+npm config set @dotrino:registry https://dotrino-deps.s3.amazonaws.com/npm/
+```
+
 Soporta **Podman** y **Docker** — elige uno. Es **opcional**: si no te importa aislar,
 el camino normal sigue siendo `npx @dotrino/ia-agent` en tu máquina.
 

@@ -3,10 +3,16 @@
 Agente de [Dotrino IA](https://ia.dotrino.com): expone Claude Code de esta máquina al chat
 de `ia.dotrino.com`, solo para los aparatos de tu cuenta y cifrado de punta a punta. Lo
 común (enrolamiento, saludo contra el acta, canal cifrado, revocación, renovación, dónde
-vive el enlace) es [`@dotrino/remote-agent`](https://www.npmjs.com/package/@dotrino/remote-agent);
+vive el enlace) es `@dotrino/remote-agent`;
 esto añade el driver de Claude.
 
 **Cómo se usa:** [wiki.dotrino.com/herramientas/ia](https://wiki.dotrino.com/herramientas/ia/).
+
+Los paquetes `@dotrino/*` no están en npmjs: salen del registro de Dotrino. Díselo a npm una vez por máquina:
+
+```bash
+npm config set @dotrino:registry https://dotrino-deps.s3.amazonaws.com/npm/
+```
 
 ```sh
 npx @dotrino/ia-agent                        # enlaza (si falta) y corre
