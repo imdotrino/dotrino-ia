@@ -3,4 +3,3 @@ dist/
 .claude/
 agent/node_modules/
 *.log
-.npmrc
