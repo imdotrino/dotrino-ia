@@ -11,16 +11,25 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
+/**
+ * La versión de este agente, la de su package.json.
+ * @returns {string}
+ */
 export function agentVersion () {
   return JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8')).version
 }
+
+/**
+ * Lo que quedó escrito.
+ * @typedef {{ written: string[], skipped: string[], dirs: string[], targetDir: string, version: string }} ScaffoldResult
+ */
 
 /**
  * Escribe el andamiaje en `targetDir`.
  * @param {string} targetDir
  * @param {{ force?: boolean }} opts
  * @param {{ files: Record<string,string>, dirs: string[] }} layout  plantilla → nombre real; carpetas a crear
- * @returns {{ written:string[], skipped:string[], dirs:string[], targetDir:string, version:string }}
+ * @returns {ScaffoldResult}
  */
 export function scaffold (targetDir, { force = false } = {}, { files, dirs }) {
   const version = agentVersion()

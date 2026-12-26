@@ -30,6 +30,6 @@
   },
   "dotrino": {
     "site": "ia",
-    "build": "npm ci && npm run build"
+    "build": "npm ci && npm run type-check && npm --prefix agent ci && npm --prefix agent run type-check && npm run build"
   }
 }

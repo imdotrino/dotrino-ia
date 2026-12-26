@@ -15,9 +15,24 @@ import { dirname } from 'node:path'
 // PATH robusto para systemd/PM2 (PATH mínimo): node + ~/.local/bin (donde vive `claude`).
 const EXTRA_PATH = [dirname(process.execPath), `${process.env.HOME || ''}/.local/bin`].filter(Boolean).join(':')
 
+/** @typedef {(text: string) => void} OnToken  recibe los tokens conforme se generan */
+/** @typedef {{ text: string, sessionId: string | null, tokens: number }} DriverReply */
+/** @typedef {{ input_tokens?: number, cache_read_input_tokens?: number, cache_creation_input_tokens?: number }} Usage */
+/**
+ * Lo que se lee de cada línea de `stream-json`: los trozos de texto (`stream_event`) y el
+ * cierre (`result`).
+ * @typedef {object} StreamEvent
+ * @property {string} [type]
+ * @property {{ type?: string, delta?: { type?: string, text?: string } }} [event]
+ * @property {string} [result]
+ * @property {string} [session_id]
+ * @property {boolean} [is_error]
+ * @property {Usage} [usage]
+ */
+
 export class ClaudeDriver {
   /**
-   * @param {object} opts
+   * @param {object} [opts]
    * @param {string} [opts.cwd]         directorio donde opera Claude (el proyecto).
    * @param {string} [opts.bin='claude']
    * @param {string[]} [opts.flags=[]]  flags extra (p. ej. '--dangerously-skip-permissions').
@@ -28,19 +43,23 @@ export class ClaudeDriver {
     this.bin = bin
     this.flags = flags
     this.timeoutMs = timeoutMs
+    /** @type {string | null} */
     this.sessionId = null
   }
 
   /**
    * Envía un mensaje. `onToken(text)` recibe los tokens conforme se generan.
    * Devuelve { text, sessionId, tokens } al terminar.
+   * @param {string} text
+   * @param {{ onToken?: OnToken }} [opts]
+   * @returns {Promise<DriverReply>}
    */
   async send (text, { onToken } = {}) {
     try {
       return await this._send(text, this.sessionId, onToken)
     } catch (e) {
       // Sesión inválida/inexistente → empezar una nueva en vez de fallar.
-      if (this.sessionId && /no conversation found|session/i.test(e.message || '')) {
+      if (this.sessionId && /no conversation found|session/i.test(/** @type {Error} */ (e).message || '')) {
         this.sessionId = null
         return this._send(text, null, onToken)
       }
@@ -48,6 +67,12 @@ export class ClaudeDriver {
     }
   }
 
+  /**
+   * @param {string} text
+   * @param {string | null} sid  la sesión que se retoma, o null para una nueva.
+   * @param {OnToken} [onToken]
+   * @returns {Promise<DriverReply>}
+   */
   async _send (text, sid, onToken) {
     // `--include-partial-messages`: sin él, `claude` ya no emite los `content_block_delta`
     // y no llega ningún token hasta el final (se veía como que no contestaba).
@@ -55,11 +80,12 @@ export class ClaudeDriver {
     if (sid) args.push('--resume', sid)
 
     let streamed = ''
-    let finalEv = null
+    let finalEv = /** @type {StreamEvent | null} */ (null)
     let stderrText = ''
 
     await this._runStream(args, {
       onLine (line) {
+        /** @type {StreamEvent} */
         let ev
         try { ev = JSON.parse(line) } catch { return }
         // Streaming real: deltas de texto del modelo (Anthropic content_block_delta).
@@ -92,6 +118,11 @@ export class ClaudeDriver {
     return { text: out, sessionId: nextSid, tokens }
   }
 
+  /**
+   * @param {string[]} args
+   * @param {{ onLine: (line: string) => void, onStderr?: (d: Buffer) => void }} on
+   * @returns {Promise<void>}
+   */
   _runStream (args, { onLine, onStderr }) {
     return new Promise((resolve, reject) => {
       const p = spawn(this.bin, args, {
@@ -104,7 +135,7 @@ export class ClaudeDriver {
       p.stdout.on('data', (d) => {
         buf += d
         const lines = buf.split('\n')
-        buf = lines.pop()                         // último fragmento (posiblemente incompleto)
+        buf = lines.pop() ?? ''                       // último fragmento (posiblemente incompleto)
         for (const ln of lines) if (ln.trim()) onLine(ln)
       })
       let errBuf = ''
@@ -123,6 +154,10 @@ export class ClaudeDriver {
   }
 }
 
+/**
+ * @param {StreamEvent} ev
+ * @returns {number}
+ */
 function contextTokens (ev) {
   const u = ev && ev.usage
   if (!u) return 0

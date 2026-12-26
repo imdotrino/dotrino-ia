@@ -15,6 +15,12 @@ const FILES = {
 }
 const DIRS = ['data', 'workspace'] // volúmenes montados (evita que Docker los cree como root)
 
+/**
+ * Escribe el andamiaje de Docker en `targetDir`.
+ * @param {string} [targetDir]  por defecto, la carpeta actual.
+ * @param {{ force?: boolean }} [opts]  `force` pisa lo que ya exista.
+ * @returns {import('./scaffold.js').ScaffoldResult}
+ */
 export function scaffold (targetDir = '.', opts = {}) {
   return write(targetDir, opts, { files: FILES, dirs: DIRS })
 }

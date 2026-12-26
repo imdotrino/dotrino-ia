@@ -1,5 +1,9 @@
 # @dotrino/ia-agent
 
+> ⚠️ **RETIRADO el 2026-10-07**, junto con la app: no recibe más versiones y `ia.dotrino.com` ya
+> no abre el chat. Lo reemplaza [`dotrino-terminal`](https://github.com/imdotrino/dotrino-terminal).
+> Lo de abajo queda como historial.
+
 Agente de [Dotrino IA](https://ia.dotrino.com): expone Claude Code de esta máquina al chat
 de `ia.dotrino.com`, solo para los aparatos de tu cuenta y cifrado de punta a punta. Lo
 común (enrolamiento, saludo contra el acta, canal cifrado, revocación, renovación, dónde

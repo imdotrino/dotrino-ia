@@ -13,8 +13,27 @@
 import { Identity } from '@dotrino/identity'
 import { linkFromIdentity } from '@dotrino/remote-agent/browser-link'
 
+/** @typedef {import('@dotrino/remote-agent/browser-link').BrowserLink} BrowserLink */
+/** @typedef {import('@dotrino/identity').CapabilityCert} CapabilityCert */
+/**
+ * El enlace de un dispositivo que es su propia bóveda.
+ * @typedef {object} SelfLink
+ * @property {'self'} mode
+ * @property {Identity} id
+ * @property {string} iss
+ * @property {string} proxy
+ * @property {CapabilityCert} [_selfCert]  el último papel emitido.
+ * @property {() => Promise<CapabilityCert>} getSelfCert
+ * @property {CapabilityCert | null} cert
+ */
+
+/** @type {Identity | null} */
 let _id = null
 
+/**
+ * La identidad de este navegador, conectada una sola vez.
+ * @returns {Promise<Identity>}
+ */
 export async function identity () {
   if (!_id) _id = await Identity.connect()
   return _id
@@ -26,9 +45,14 @@ export async function identity () {
 // ABRIR la app de cero vuelve al inicio) → así al entrar sin nada elegido se muestran de
 // nuevo las tarjetas de elección (bóveda local vs externa), no se queda pegado en 'self'.
 const LS_MODE = 'dotrino-ia:mode'
+/** @returns {boolean} */
 export function selfModeEnabled () {
   try { return sessionStorage.getItem(LS_MODE) === 'self' } catch { return false }
 }
+/**
+ * @param {boolean} on
+ * @returns {void}
+ */
 export function setSelfMode (on) {
   try { on ? sessionStorage.setItem(LS_MODE, 'self') : sessionStorage.removeItem(LS_MODE) } catch {}
 }
@@ -36,12 +60,16 @@ export function setSelfMode (on) {
 /**
  * Estado del enlace de ESTE dispositivo:
  * { paired:false } o { paired:true, id, cert, iss, proxy, deviceId, scope }.
+ * @returns {Promise<BrowserLink>}
  */
 export async function getLink () {
   return linkFromIdentity(await identity())
 }
 
-/** Desvincula este dispositivo (borra sub-clave + cert en el iframe de identidad). */
+/**
+ * Desvincula este dispositivo (borra sub-clave + cert en el iframe de identidad).
+ * @returns {Promise<unknown>}
+ */
 export async function unpair () {
   const id = await identity()
   return id.unpairDevice()
@@ -52,13 +80,15 @@ export async function unpair () {
  * vault. No hay vault externo ni cert de dispositivo `P ← M`; en su lugar se usa un
  * self-cert `P ← P` (refrescado bajo demanda por el agente). La maestra pineada que
  * verifica el agente es la propia P. Ver @dotrino/vault (startDeviceVault).
- * @returns {Promise<{mode:'self', id:object, iss:string, proxy:string, getSelfCert:()=>Promise<object>}>}
+ * @returns {Promise<SelfLink | { mode: 'self', id: Identity, paired: false }>}  `paired: false` si el
+ *   navegador todavía no tiene identidad.
  */
 export async function getSelfLink () {
   const id = await identity()
   const iss = id.me?.publickey
   if (!iss) return { mode: 'self', id, paired: false }
-  return {
+  /** @type {SelfLink} */
+  const link = {
     mode: 'self',
     id,
     iss,
@@ -74,4 +104,5 @@ export async function getSelfLink () {
     // `cert` se resuelve bajo demanda (lo usa AgentClient como fallback).
     get cert () { return this._selfCert || null }
   }
+  return link
 }

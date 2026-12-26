@@ -14,9 +14,18 @@ import { loadLink } from '@dotrino/remote-agent/link'
 
 export const PKG = '@dotrino/ia-agent'
 export const REPO = 'imdotrino/dotrino-ia'
-/** Este repo también lleva la página: las releases del agente van con prefijo. */
+/**
+ * El tag de la release de una versión. Este repo también lleva la página: las releases del
+ * agente van con prefijo.
+ * @param {string} version
+ * @returns {string}
+ */
 export const releaseTag = (version) => `agent-v${version}`
 
+/**
+ * @param {string} code
+ * @param {string} message
+ */
 const fail = (code, message) => Object.assign(new Error(message), { code })
 
 /**
@@ -25,8 +34,8 @@ const fail = (code, message) => Object.assign(new Error(message), { code })
  * del disco. El papel se renueva mientras el agente corre, y el agente puede arrancar sin
  * enlace y enlazarse después: una conexión fijada al arrancar se quedaría vieja.
  *
- * @param {{ dir: string, product?: string, log?: (m: string) => void, load?: (dir: string) => any, make?: (o: any) => any }} o
- * @returns {{ mayUpdate: Function, onUpdated: Function, onNeedsRoot: Function }}
+ * @param {{ dir: string, product?: string, log?: (m: string) => void, load?: typeof loadLink, make?: typeof vaultUpdateHooks }} o
+ * @returns {import('@dotrino/vault/service').UpdateHooks}
  */
 export function vaultHooks ({ dir, product = PKG, log = console.log, load = loadLink, make = vaultUpdateHooks }) {
   const now = () => {
@@ -54,7 +63,7 @@ export function vaultHooks ({ dir, product = PKG, log = console.log, load = load
  * `dir` es la carpeta de datos de ESTA instancia (su enlace y sus ajustes) y `version` la
  * que está en marcha. Lo demás es para las pruebas.
  *
- * @param {{ dir: string, version: string, agent: { close: () => void }, exit?: (code: number) => void, log?: (m: string) => void, watch?: (o: any) => (() => void), hooks?: object, idleCheckMs?: number }} o
+ * @param {{ dir: string, version: string, agent: { close: () => void }, exit?: (code: number) => void, log?: (m: string) => void, watch?: typeof watchSelfUpdateNpm, hooks?: Partial<import('@dotrino/vault/service').UpdateHooks> }} o
  * @returns {() => void} para dejar de mirar
  */
 export function startSelfUpdate ({ dir, version, agent, exit = (code) => process.exit(code), log = console.log, watch = watchSelfUpdateNpm, hooks = vaultHooks({ dir, log }) }) {

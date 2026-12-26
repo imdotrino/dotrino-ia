@@ -15,6 +15,12 @@ const FILES = {
 }
 const DIRS = ['data', 'workspace'] // volúmenes montados
 
+/**
+ * Escribe el andamiaje de Podman en `targetDir`.
+ * @param {string} [targetDir]  por defecto, la carpeta actual.
+ * @param {{ force?: boolean }} [opts]  `force` pisa lo que ya exista.
+ * @returns {import('./scaffold.js').ScaffoldResult}
+ */
 export function scaffold (targetDir = '.', opts = {}) {
   return write(targetDir, opts, { files: FILES, dirs: DIRS })
 }

@@ -85,11 +85,36 @@ const I18N = {
 // Idioma: clave estándar del ecosistema 'dotrino.lang' (la misma que usa el topbar
 // y el resto de apps), con detección por navigator.language como respaldo — así la
 // preferencia de idioma viaja entre apps.
-let lang = (() => { try { const s = localStorage.getItem('dotrino.lang'); if (s === 'en' || s === 'es') return s } catch {} return ((navigator.language || '').slice(0, 2) === 'en') ? 'en' : 'es' })()
-const t = (k, ...a) => { let s = I18N[lang][k] ?? k; a.forEach((x, i) => { s = s.replace(`{${i}}`, x) }); return s }
+/** @typedef {'es' | 'en'} Lang */
+/** @typedef {keyof typeof I18N.es} TextKey */
+/** @typedef {import('./vault.js').SelfLink | import('@dotrino/remote-agent/browser-link').PairedLink} AppLink */
+/** @typedef {import('@dotrino/remote-agent/discover').AgentMember & { deviceId: string }} AgentRow */
 
-const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild }
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+/** @type {Lang} */
+let lang = (() => { try { const s = localStorage.getItem('dotrino.lang'); if (s === 'en' || s === 'es') return s } catch {} return ((navigator.language || '').slice(0, 2) === 'en') ? 'en' : 'es' })()
+/**
+ * @param {TextKey} k
+ * @param {...string} a  lo que va en {0}, {1}…
+ * @returns {string}
+ */
+const t = (k, ...a) => { /** @type {string} */ let s = I18N[lang][k] ?? k; a.forEach((x, i) => { s = s.replace(`{${i}}`, x) }); return s }
+
+/**
+ * @param {string} html  un solo elemento.
+ * @returns {HTMLElement}
+ */
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return /** @type {HTMLElement} */ (t.content.firstElementChild) }
+/**
+ * Un elemento que la plantilla de la pantalla siempre trae.
+ * @param {ParentNode} root
+ * @param {string} selector
+ * @returns {HTMLElement}
+ */
+const find = (root, selector) => /** @type {HTMLElement} */ (root.querySelector(selector))
+/** @type {Record<string, string>} */
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+/** @param {unknown} s */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c])
 // Comandos para instalar/correr el agente en la máquina destino. El one-liner curl/irm
 // (instalador universal del ecosistema, en install.dotrino.com) baja Node si falta →
 // «pega y ya»; npx queda como alternativa si ya lo tienes. Mismo instalador que usa
@@ -106,11 +131,11 @@ function installCmds () {
 }
 
 
-const app = document.getElementById('app')
+const app = /** @type {HTMLElement} */ (document.getElementById('app'))
 
 // --- Topbar: identidad + reputación + idioma ---
 async function wireTopbar () {
-  const tb = document.getElementById('topbar')
+  const tb = /** @type {import('@dotrino/topbar').DotrinoTopbar} */ (document.getElementById('topbar'))
   try {
     const id = await identity()
     const reputation = createVaultReputation(id)
@@ -137,23 +162,24 @@ function choiceScreen () {
         <button class="link" id="goSelf">${t('self')} — <span class="hint">${t('self_desc')}</span></button>
       </div>
     </section>`))
-  app.querySelector('#goVault').addEventListener('click', () => {
+  find(app, '#goVault').addEventListener('click', () => {
     location.href = 'https://profile.dotrino.com/vault'
   })
-  app.querySelector('#goSelf').addEventListener('click', () => {
+  find(app, '#goSelf').addEventListener('click', () => {
     const back = encodeURIComponent(location.origin + location.pathname)
     location.href = `https://profile.dotrino.com/myvault?back=${back}`
   })
 }
 
 // --- Pantalla: lista de agentes descubiertos (modo vault externo) ---
+/** @param {AppLink} link */
 async function iaScreen (link) {
   const node = el(`<section class="card">
     <div id="agents"><span class="status">${t('agents_loading')}</span></div>
     <span class="hint">${t('agents_sub')}</span>
   </section>`)
   app.replaceChildren(node)
-  const box = node.querySelector('#agents')
+  const box = find(node, '#agents')
   try {
     // Se pregunta a los miembros del acta qué son, y salen los que contestan como agente
     // de IA. Uno apagado no contesta y no sale: sin preguntarle no se sabe qué es.
@@ -178,22 +204,26 @@ async function iaScreen (link) {
       return
     }
     box.innerHTML = `<b>${t('agents_title')}</b><div class="machine-list"></div>`
-    const holder = box.querySelector('.machine-list')
+    const holder = find(box, '.machine-list')
     for (const d of list) {
       const name = d.label ? `${d.label} · ${d.deviceId}` : d.deviceId
       const row = el(`<div class="machine-row" data-sub="${esc(d.sub)}">
         <button class="machine" data-testid="agent-item" title="${esc(d.deviceId)}">
           <span class="mdot"></span>🤖 ${esc(name)}
         </button></div>`)
-      row.querySelector('.machine').addEventListener('click', () => chatScreen(link, d))
+      find(row, '.machine').addEventListener('click', () => chatScreen(link, d))
       holder.appendChild(row)
     }
   } catch (e) {
-    box.innerHTML = `<span class="status">${esc(e.message)}</span>`
+    box.innerHTML = `<span class="status">${esc(/** @type {Error} */ (e).message)}</span>`
   }
 }
 
 // --- Pantalla: chat con un agente ---
+/**
+ * @param {AppLink} link
+ * @param {AgentRow} agent
+ */
 async function chatScreen (link, agent) {
   const name = agent.label ? `${agent.label} · ${agent.deviceId}` : agent.deviceId
   const node = el(`<section class="card chat">
@@ -209,24 +239,32 @@ async function chatScreen (link, agent) {
   </section>`)
   app.replaceChildren(node)
 
-  const transcript = node.querySelector('#transcript')
-  const input = node.querySelector('#input')
-  const sendBtn = node.querySelector('#send')
-  node.querySelector('#back').addEventListener('click', () => { try { client?.close() } catch {}; iaScreen(link) })
+  const transcript = find(node, '#transcript')
+  const input = /** @type {HTMLTextAreaElement} */ (find(node, '#input'))
+  const sendBtn = /** @type {HTMLButtonElement} */ (find(node, '#send'))
+  find(node, '#back').addEventListener('click', () => { try { client?.close() } catch {}; iaScreen(link) })
 
+  /**
+   * @param {'user' | 'agent'} role
+   * @param {string} text
+   * @param {{ streaming?: boolean }} [opts]
+   */
   const addMsg = (role, text, { streaming } = {}) => {
     const m = el(`<div class="msg ${role} ${streaming ? 'streaming' : ''}">${esc(text)}</div>`)
     transcript.appendChild(m)
     transcript.scrollTop = transcript.scrollHeight
     return m
   }
+  /** @param {boolean} on */
   const setThinking = (on) => {
     const old = transcript.querySelector('.typing')
     if (old) old.remove()
     if (on) { const t2 = el(`<div class="typing">${t('thinking')}</div>`); transcript.appendChild(t2); transcript.scrollTop = transcript.scrollHeight }
   }
 
+  /** @type {IaAgentClient | undefined} */
   let client
+  /** @type {HTMLElement | null} */
   let currentAgentMsg = null
   try {
     sendBtn.disabled = true; sendBtn.textContent = t('connecting')
@@ -249,7 +287,7 @@ async function chatScreen (link, agent) {
     await client.connect()
     sendBtn.disabled = false; sendBtn.textContent = t('send')
   } catch (e) {
-    transcript.replaceChildren(el(`<div class="msg agent">${t('conn_fail')}${esc(e.message)}</div>`))
+    transcript.replaceChildren(el(`<div class="msg agent">${t('conn_fail')}${esc(/** @type {Error} */ (e).message)}</div>`))
     sendBtn.textContent = t('retry'); sendBtn.disabled = false
     sendBtn.addEventListener('click', () => chatScreen(link, agent))
     return
@@ -261,7 +299,7 @@ async function chatScreen (link, agent) {
     addMsg('user', text)
     input.value = ''; input.style.height = 'auto'
     setThinking(true); currentAgentMsg = null
-    try { await client.sendMsg(text) } catch (e) { setThinking(false); addMsg('agent', '⚠ ' + e.message) }
+    try { await /** @type {IaAgentClient} */ (client).sendMsg(text) } catch (e) { setThinking(false); addMsg('agent', '⚠ ' + /** @type {Error} */ (e).message) }
   }
   sendBtn.addEventListener('click', send)
   input.addEventListener('keydown', (e) => {
@@ -287,7 +325,7 @@ async function render () {
     // y hay agentes enrolados a ella, operar en modo self (daemon self-vault del iframe).
     try {
       const selfLink = await getSelfLink()
-      if (selfLink.id?.me?.publickey) {
+      if ('iss' in selfLink) { // tiene identidad
         const agents = await listAgentsByLabel(selfLink.id)
         if (agents.length) return iaScreen(selfLink)
       }
@@ -295,7 +333,7 @@ async function render () {
     // No hay nada todavía: elegir cómo conectarse (vault externo / activar self-vault).
     choiceScreen()
   } catch (e) {
-    app.replaceChildren(el(`<section class="card"><span class="status">${esc(e.message)}</span></section>`))
+    app.replaceChildren(el(`<section class="card"><span class="status">${esc(/** @type {Error} */ (e).message)}</span></section>`))
   }
 }
 
@@ -303,6 +341,7 @@ async function render () {
 async function setupPWA () {
   const btn = document.getElementById('installBtn')
   if (btn) {
+    /** @type {BeforeInstallPromptEvent | null | undefined} */
     let deferred
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; btn.hidden = false })
     btn.addEventListener('click', async () => { if (deferred) { await deferred.prompt(); deferred = null; btn.hidden = true } })

@@ -30,8 +30,13 @@ const KIND = 'ia-agent'
 const { version: VERSION } = createRequire(import.meta.url)('../package.json')
 const args = process.argv.slice(2)
 const cmd = args[0] && !args[0].startsWith('-') ? args[0] : 'run'
+/** @param {string} name */
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
 
+/**
+ * @param {string} q
+ * @returns {Promise<string>}
+ */
 function ask (q) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
   return new Promise((res) => rl.question(q, (a) => { rl.close(); res(a) }))
@@ -70,6 +75,11 @@ DOTRINO_REMOTE_AGENT_DIR fuerzan una carpeta concreta, p. ej. en un contenedor)`
 }
 
 // `init-podman|init-docker [dir]`: escribe el andamiaje sin clonar el repo, y SALE.
+/**
+ * @param {'Podman' | 'Docker'} engine
+ * @param {import('../scaffold.js').ScaffoldResult} result
+ * @param {string} runCmd
+ */
 function printScaffold (engine, { written, skipped, dirs, targetDir, version }, runCmd) {
   console.log(`Andamiaje ${engine} de Dotrino IA (agente ${version}) en ${path.resolve(targetDir)}\n`)
   if (written.length) console.log('  creados:   ' + written.join(', '))
@@ -100,7 +110,7 @@ if (cmd === 'update') {
     // Solo las banderas de este comando: `--name`/`--dir` ya eligieron la carpeta.
     const own = args.slice(1).filter((a, i, all) => !['--name', '--dir'].includes(a) && !['--name', '--dir'].includes(all[i - 1]))
     r = updatePrefsCommand(own, { dir, lang: 'es' })
-  } catch (e) { console.error('error:', e.message); process.exit(1) }
+  } catch (e) { console.error('error:', /** @type {Error} */ (e).message); process.exit(1) }
   if (!r.handled) { console.error('uso: dotrino-ia-agent update [--name <n>] [--approval on|off] [--notify on|off]'); process.exit(2) }
   ;(r.ok ? console.log : console.error)(r.text)
   process.exit(r.ok ? 0 : 2)
@@ -120,7 +130,7 @@ if (cmd === 'info') {
     const pending = updateStatusText({ dir: inst.dir, current: VERSION, lang: 'es' })
     if (args.includes('--json')) console.log(JSON.stringify(pending ? { ...info, update: pending } : info, null, 2))
     else console.log(formatDeviceInfo(info) + (pending ? '\n' + pending : ''))
-  } catch (e) { console.error('error:', e.message); process.exit(1) }
+  } catch (e) { console.error('error:', /** @type {Error} */ (e).message); process.exit(1) }
   process.exit(0)
 }
 
@@ -146,6 +156,7 @@ if (cmd === 'init-podman' || cmd === 'init-docker') {
   process.exit(0)
 }
 
+/** @param {string} dir  dónde se guarda el enlace */
 async function doEnroll (dir) {
   console.log('Enlazar esta máquina con tu vault.')
   console.log('El código lo generas en tu bóveda. Hay dos formas:')
@@ -228,6 +239,6 @@ try {
   const bye = () => { clearInterval(keepAlive); stopUpdates(); agent.close(); process.exit(0) }
   process.on('SIGINT', bye); process.on('SIGTERM', bye)
 } catch (e) {
-  console.error('error:', e.message)
+  console.error('error:', /** @type {Error} */ (e).message)
   process.exit(1)
 }

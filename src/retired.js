@@ -6,14 +6,15 @@
 import '@dotrino/theme/theme.css'
 import '@dotrino/topbar'
 
+/** @param {string} lang */
 const show = (lang) => {
   const l = lang === 'en' ? 'en' : 'es'
   document.documentElement.lang = l
-  for (const s of document.querySelectorAll('main [data-lang]')) s.hidden = s.dataset.lang !== l
+  for (const s of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('main [data-lang]'))) s.hidden = s.dataset.lang !== l
 }
-const topbar = document.getElementById('topbar')
+const topbar = /** @type {import('@dotrino/topbar').DotrinoTopbar | null} */ (document.getElementById('topbar'))
 show(topbar?.lang || localStorage.getItem('dotrino-lang') || document.documentElement.lang)
-topbar?.addEventListener('dotrino-lang', (e) => show(e.detail?.lang || e.detail))
+topbar?.addEventListener('dotrino-lang', (e) => show(e.detail.lang))
 
 // El service worker viejo guardaba la app entera: se da de baja para que nadie se
 // quede con la versión anterior cacheada.
